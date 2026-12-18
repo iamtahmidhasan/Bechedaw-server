@@ -1,7 +1,7 @@
 import { Db, MongoClient } from "mongodb";
 import { env } from "./env.js";
 
-const client = new MongoClient(env.mongoUri);
+const client = new MongoClient(env.databaseUrl!);
 export let db: Db;
 
 export async function connectDB(): Promise<Db> {

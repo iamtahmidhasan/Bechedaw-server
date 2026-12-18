@@ -1,8 +1,6 @@
-import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
 import { env } from "./config/env.js";
-import { auth } from "./lib/auth.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
 import { userRoutes } from "./modules/users/user.route.js";
 
@@ -15,8 +13,6 @@ export function createApp() {
       credentials: true,
     }),
   );
-
-  app.all("/api/auth/*splat", toNodeHandler(auth));
 
   app.use(express.json());
 

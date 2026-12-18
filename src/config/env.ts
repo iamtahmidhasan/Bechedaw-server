@@ -3,16 +3,12 @@ import dotenv from "dotenv";
 dotenv.config();
 
 export const env = {
-  port: Number(process.env.PORT) || 5000,
-  nodeEnv: process.env.NODE_ENV || "development",
-  clientUrl: process.env.CLIENT_URL || "http://localhost:3000",
-  mongoUri: process.env.MONGO_URI || "mongodb://127.0.0.1:27017/bechedaw",
+  port: Number(process.env.PORT),
+  nodeEnv: process.env.NODE_ENV,
+  clientUrl: process.env.CLIENT_URL,
+  authUrl: process.env.AUTH_URL || process.env.CLIENT_URL,
+  databaseUrl: process.env.DATABASE_URL,
   dbName: process.env.DB_NAME || "bechedaw",
-  betterAuthSecret:
-    process.env.BETTER_AUTH_SECRET || "bechedaw-dev-secret-key-change-in-prod",
-  betterAuthUrl: process.env.BETTER_AUTH_URL || "http://localhost:5000",
-  googleClientId: process.env.GOOGLE_CLIENT_ID || "",
-  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
   stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
   geminiApiKey: process.env.GEMINI_API_KEY || "",

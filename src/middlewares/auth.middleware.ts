@@ -1,34 +1,28 @@
 import type { NextFunction, Request, Response } from "express";
-import { fromNodeHeaders } from "better-auth/node";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { ObjectId } from "mongodb";
 import { db } from "../config/db.js";
 import { env } from "../config/env.js";
-import { auth } from "../lib/auth.js";
 
-const jwks = createRemoteJWKSet(new URL(`${env.betterAuthUrl}/api/auth/jwks`));
+const jwks = createRemoteJWKSet(new URL(`${env.authUrl}/api/auth/jwks`));
 
 export async function verifyAuth(req: Request, res: Response, next: NextFunction) {
   try {
-    let userId: string | undefined;
     const authHeader = req.headers.authorization;
-
-    if (authHeader?.startsWith("Bearer ")) {
-      const token = authHeader.slice(7);
-      const { payload } = await jwtVerify(token, jwks, {
-        issuer: env.betterAuthUrl,
-        audience: env.betterAuthUrl,
-      });
-      userId = (payload.id as string) || (payload.sub as string);
-    } else {
-      const session = await auth.api.getSession({
-        headers: fromNodeHeaders(req.headers),
-      });
-      userId = session?.user?.id;
+    if (!authHeader?.startsWith("Bearer ")) {
+      res.status(401).json({ success: false, message: "Unauthorized: token missing" });
+      return;
     }
 
+    const token = authHeader.slice(7);
+    const { payload } = await jwtVerify(token, jwks, {
+      issuer: env.authUrl,
+      audience: env.authUrl,
+    });
+
+    const userId = (payload.id as string) || (payload.sub as string);
     if (!userId) {
-      res.status(401).json({ success: false, message: "Unauthorized" });
+      res.status(401).json({ success: false, message: "Invalid token payload" });
       return;
     }
 
