@@ -4,6 +4,9 @@ import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
 import { categoryRoutes } from "./modules/categories/category.route.js";
 import { listingRoutes } from "./modules/listings/listing.route.js";
+import { orderRoutes } from "./modules/orders/order.route.js";
+import { paymentRoutes } from "./modules/payments/payment.route.js";
+import { reviewRoutes } from "./modules/reviews/review.route.js";
 import { sellerApplicationRoutes } from "./modules/sellerApplications/sellerApp.route.js";
 import { userRoutes } from "./modules/users/user.route.js";
 
@@ -27,6 +30,9 @@ export function createApp() {
   app.use("/api/v1/categories", categoryRoutes);
   app.use("/api/v1/seller-applications", sellerApplicationRoutes);
   app.use("/api/v1/listings", listingRoutes);
+  app.use("/api/v1/orders", orderRoutes);
+  app.use("/api/v1/payments", paymentRoutes);
+  app.use("/api/v1/reviews", reviewRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
