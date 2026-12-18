@@ -1,106 +1,40 @@
 import type { Request, Response } from "express";
-import { catchAsync } from "../../utils/catchAsync.js";
-import { sendResponse } from "../../utils/sendResponse.js";
 import * as userService from "./user.service.js";
+import { toggleBanSchema, updateProfileSchema } from "./user.validation.js";
 
-export const getMe = catchAsync(async (req: Request, res: Response) => {
-  const user = await userService.getMe(req.user!.id);
-  sendResponse(res, {
+export async function getMe(req: Request, res: Response) {
+  const user = await userService.getUserById(req.user!.id);
+  res.json({ success: true, data: user });
+}
+
+export async function updateMe(req: Request, res: Response) {
+  const parsed = updateProfileSchema.parse(req.body);
+  const updated = await userService.updateUserProfile(req.user!.id, parsed);
+  res.json({ success: true, message: "Profile updated", data: updated });
+}
+
+export async function listUsers(req: Request, res: Response) {
+  const search = req.query.search as string | undefined;
+  const role = req.query.role as string | undefined;
+  const users = await userService.getAllUsers(search, role);
+  res.json({ success: true, data: users });
+}
+
+export async function toggleBan(req: Request, res: Response) {
+  const { isBanned } = toggleBanSchema.parse(req.body);
+  const updated = await userService.updateUserBan(String(req.params.id), isBanned);
+  res.json({
     success: true,
-    statusCode: 200,
-    message: "Profile fetched successfully",
-    data: user,
-  });
-});
-
-export const updateMe = catchAsync(async (req: Request, res: Response) => {
-  const user = await userService.updateMe(
-    req.user!.id,
-    req.user!.role,
-    req.body,
-  );
-  sendResponse(res, {
-    success: true,
-    statusCode: 200,
-    message: "Profile updated successfully",
-    data: user,
-  });
-});
-
-export const toggleWishlist = catchAsync(
-  async (req: Request, res: Response) => {
-    const result = await userService.toggleWishlist(
-      req.user!.id,
-      String(req.params.listingId),
-    );
-    sendResponse(res, {
-      success: true,
-      statusCode: 200,
-      message: result.added
-        ? "Listing added to wishlist"
-        : "Listing removed from wishlist",
-      data: result,
-    });
-  },
-);
-
-export const listUsers = catchAsync(async (req: Request, res: Response) => {
-  const result = await userService.listUsers({
-    search: req.query.search as string | undefined,
-    role: req.query.role as string | undefined,
-    sellerStatus: req.query.sellerStatus as string | undefined,
-    page: req.query.page ? Number(req.query.page) : undefined,
-    limit: req.query.limit ? Number(req.query.limit) : undefined,
-  });
-
-  sendResponse(res, {
-    success: true,
-    statusCode: 200,
-    message: "Users fetched successfully",
-    meta: result.meta,
-    data: result.users,
-  });
-});
-
-export const toggleBan = catchAsync(async (req: Request, res: Response) => {
-  const updated = await userService.setUserBanStatus(
-    String(req.params.id),
-    req.user!.id,
-    req.body.isBanned,
-  );
-  sendResponse(res, {
-    success: true,
-    statusCode: 200,
-    message: `User ${req.body.isBanned ? "banned" : "unbanned"} successfully`,
+    message: isBanned ? "User banned" : "User unbanned",
     data: updated,
   });
-});
+}
 
-export const promoteToSeller = catchAsync(
-  async (req: Request, res: Response) => {
-    const updated = await userService.promoteUserToSeller(
-      String(req.params.id),
-    );
-    sendResponse(res, {
-      success: true,
-      statusCode: 200,
-      message: "User promoted to approved seller",
-      data: updated,
-    });
-  },
-);
-
-export const updateSellerStatus = catchAsync(
-  async (req: Request, res: Response) => {
-    const updated = await userService.updateSellerStatus(
-      String(req.params.id),
-      req.body.sellerStatus,
-    );
-    sendResponse(res, {
-      success: true,
-      statusCode: 200,
-      message: "Seller status updated successfully",
-      data: updated,
-    });
-  },
-);
+export async function promoteToSeller(req: Request, res: Response) {
+  const updated = await userService.promoteToSeller(String(req.params.id));
+  res.json({
+    success: true,
+    message: "User promoted to seller",
+    data: updated,
+  });
+}
