@@ -124,3 +124,30 @@ export async function getWishlistListings(userId: string) {
     .sort({ createdAt: -1 })
     .toArray();
 }
+
+export async function getUserActivity(userId: string) {
+  const [orders, payments, reviews, listings] = await Promise.all([
+    db
+      .collection("orders")
+      .find({ $or: [{ buyerId: userId }, { sellerId: userId }] })
+      .sort({ createdAt: -1 })
+      .toArray(),
+    db
+      .collection("payments")
+      .find({ $or: [{ buyerId: userId }, { sellerId: userId }] })
+      .sort({ createdAt: -1 })
+      .toArray(),
+    db
+      .collection("reviews")
+      .find({ $or: [{ reviewerId: userId }, { sellerId: userId }] })
+      .sort({ createdAt: -1 })
+      .toArray(),
+    db
+      .collection("listings")
+      .find({ sellerId: userId })
+      .sort({ createdAt: -1 })
+      .toArray(),
+  ]);
+
+  return { orders, payments, reviews, listings };
+}

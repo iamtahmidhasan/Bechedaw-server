@@ -86,3 +86,13 @@ export async function getWishlist(req: Request, res: Response) {
   const listings = await userService.getWishlistListings(req.user!.id);
   res.json({ success: true, data: listings });
 }
+
+export async function getMyActivity(req: Request, res: Response) {
+  const data = await userService.getUserActivity(req.user!.id);
+  res.json({ success: true, data });
+}
+
+export async function getUserActivityAdmin(req: Request, res: Response) {
+  const data = await userService.getUserActivity(String(req.params.id));
+  res.json({ success: true, data });
+}
