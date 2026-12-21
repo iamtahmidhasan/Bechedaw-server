@@ -96,3 +96,17 @@ export async function getUserActivityAdmin(req: Request, res: Response) {
   const data = await userService.getUserActivity(String(req.params.id));
   res.json({ success: true, data });
 }
+
+export async function listPublicSellers(_req: Request, res: Response) {
+  const sellers = await userService.getPublicSellers();
+  res.json({ success: true, data: sellers });
+}
+
+export async function getPublicSeller(req: Request, res: Response) {
+  const data = await userService.getPublicSellerProfile(String(req.params.id));
+  if (!data) {
+    res.status(404).json({ success: false, message: "Seller not found" });
+    return;
+  }
+  res.json({ success: true, data });
+}

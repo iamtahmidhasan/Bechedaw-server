@@ -5,6 +5,10 @@ import * as userController from "./user.controller.js";
 
 const router = Router();
 
+// Public seller directory routes
+router.get("/public/sellers", userController.listPublicSellers);
+router.get("/public/sellers/:id", userController.getPublicSeller);
+
 router.get("/me", verifyAuth, userController.getMe);
 router.patch("/me", verifyAuth, userController.updateMe);
 router.get("/me/activity", verifyAuth, userController.getMyActivity);

@@ -151,3 +151,100 @@ export async function getUserActivity(userId: string) {
 
   return { orders, payments, reviews, listings };
 }
+
+export async function getPublicSellers() {
+  const sellers = await db
+    .collection("users")
+    .find(
+      { role: "seller", sellerStatus: "approved", isBanned: { $ne: true } },
+      {
+        projection: {
+          name: 1,
+          businessName: 1,
+          businessDescription: 1,
+          profileImage: 1,
+          address: 1,
+          createdAt: 1,
+        },
+      },
+    )
+    .sort({ createdAt: -1 })
+    .toArray();
+
+  const [listingCounts, ratingStats] = await Promise.all([
+    db
+      .collection("listings")
+      .aggregate([
+        { $match: { status: { $in: ["approved", "active"] } } },
+        { $group: { _id: "$sellerId", count: { $sum: 1 } } },
+      ])
+      .toArray(),
+    db
+      .collection("reviews")
+      .aggregate([
+        {
+          $group: {
+            _id: "$sellerId",
+            avgRating: { $avg: "$rating" },
+            totalReviews: { $sum: 1 },
+          },
+        },
+      ])
+      .toArray(),
+  ]);
+
+  const countMap = new Map(listingCounts.map((c) => [String(c._id), c.count]));
+  const ratingMap = new Map(
+    ratingStats.map((r) => [
+      String(r._id),
+      {
+        avgRating: Number((r.avgRating || 0).toFixed(1)),
+        totalReviews: r.totalReviews || 0,
+      },
+    ]),
+  );
+
+  return sellers.map((s) => {
+    const id = s._id.toString();
+    const stats = ratingMap.get(id) || { avgRating: 0, totalReviews: 0 };
+    return {
+      ...s,
+      listingCount: countMap.get(id) || 0,
+      avgRating: stats.avgRating,
+      totalReviews: stats.totalReviews,
+    };
+  });
+}
+
+export async function getPublicSellerProfile(sellerId: string) {
+  if (!ObjectId.isValid(sellerId)) return null;
+
+  const seller = await db.collection("users").findOne(
+    {
+      _id: new ObjectId(sellerId),
+      role: "seller",
+      sellerStatus: "approved",
+      isBanned: { $ne: true },
+    },
+    {
+      projection: {
+        name: 1,
+        businessName: 1,
+        businessDescription: 1,
+        profileImage: 1,
+        address: 1,
+        createdAt: 1,
+      },
+    },
+  );
+
+  if (!seller) return null;
+
+  const listings = await db
+    .collection("listings")
+    .find({ sellerId, status: { $in: ["approved", "active"] } })
+    .sort({ createdAt: -1 })
+    .toArray();
+
+  return { seller, listings };
+}

@@ -37,3 +37,17 @@ export async function deleteReviewAdmin(req: Request, res: Response) {
   }
   res.json({ success: true, message: "Review removed" });
 }
+
+export async function getMySellerReviews(req: Request, res: Response) {
+  const result = await reviewService.getSellerReviews(req.user!.id);
+  res.json({ success: true, data: result });
+}
+
+export async function replyToReview(req: Request, res: Response) {
+  const updated = await reviewService.replyToReview(
+    String(req.params.id),
+    req.user!.id,
+    String(req.body?.sellerReply || ""),
+  );
+  res.json({ success: true, message: "Reply posted", data: updated });
+}
