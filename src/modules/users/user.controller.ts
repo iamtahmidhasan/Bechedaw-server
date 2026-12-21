@@ -65,3 +65,24 @@ export async function updateUserByIdAdmin(req: Request, res: Response) {
   }
   res.json({ success: true, message: "User updated by admin", data: updated });
 }
+
+export async function toggleWishlist(req: Request, res: Response) {
+  const result = await userService.toggleWishlist(
+    req.user!.id,
+    String(req.params.listingId),
+  );
+  if (!result) {
+    res.status(400).json({ success: false, message: "Invalid listing ID" });
+    return;
+  }
+  res.json({
+    success: true,
+    message: result.added ? "Added to wishlist" : "Removed from wishlist",
+    data: result,
+  });
+}
+
+export async function getWishlist(req: Request, res: Response) {
+  const listings = await userService.getWishlistListings(req.user!.id);
+  res.json({ success: true, data: listings });
+}

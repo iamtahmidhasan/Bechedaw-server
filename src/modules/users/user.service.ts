@@ -81,3 +81,46 @@ export async function promoteToSeller(userId: string) {
     { returnDocument: "after", projection: { password: 0 } },
   );
 }
+
+export async function toggleWishlist(userId: string, listingId: string) {
+  if (!ObjectId.isValid(userId) || !ObjectId.isValid(listingId)) {
+    return null;
+  }
+
+  const user = await usersCol().findOne({ _id: new ObjectId(userId) });
+  if (!user) return null;
+
+  const list = Array.isArray(user.wishlist) ? (user.wishlist as string[]) : [];
+  const exists = list.includes(listingId);
+
+  const updateOp = exists
+    ? { $pull: { wishlist: listingId }, $set: { updatedAt: new Date() } }
+    : { $addToSet: { wishlist: listingId }, $set: { updatedAt: new Date() } };
+
+  const updated = await usersCol().findOneAndUpdate(
+    { _id: new ObjectId(userId) },
+    updateOp as never,
+    { returnDocument: "after", projection: { password: 0 } },
+  );
+
+  return {
+    added: !exists,
+    wishlist: (updated?.wishlist as string[]) || [],
+  };
+}
+
+export async function getWishlistListings(userId: string) {
+  if (!ObjectId.isValid(userId)) return [];
+  const user = await usersCol().findOne({ _id: new ObjectId(userId) });
+  const ids = Array.isArray(user?.wishlist)
+    ? (user.wishlist as string[]).filter((id) => ObjectId.isValid(id))
+    : [];
+
+  if (ids.length === 0) return [];
+
+  return db
+    .collection("listings")
+    .find({ _id: { $in: ids.map((id) => new ObjectId(id)) } })
+    .sort({ createdAt: -1 })
+    .toArray();
+}

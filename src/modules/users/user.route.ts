@@ -7,6 +7,8 @@ const router = Router();
 
 router.get("/me", verifyAuth, userController.getMe);
 router.patch("/me", verifyAuth, userController.updateMe);
+router.get("/wishlist", verifyAuth, userController.getWishlist);
+router.post("/wishlist/:listingId", verifyAuth, userController.toggleWishlist);
 
 // Admin routes
 router.get("/", verifyAuth, requireRole("admin"), userController.listUsers);
