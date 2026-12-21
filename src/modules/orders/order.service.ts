@@ -3,6 +3,9 @@ import { db } from "../../config/db.js";
 
 const ordersCol = () => db.collection("orders");
 const listingsCol = () => db.collection("listings");
+const usersCol = () => db.collection("users");
+const paymentsCol = () => db.collection("payments");
+const reviewsCol = () => db.collection("reviews");
 
 function makeError(statusCode: number, message: string) {
   const err = new Error(message) as Error & { statusCode: number };
@@ -76,7 +79,37 @@ export async function getOrderById(
     throw makeError(403, "Forbidden: you cannot view this order");
   }
 
-  return order;
+  const [listing, buyer, seller, payment, review] = await Promise.all([
+    ObjectId.isValid(String(order.listingId))
+      ? listingsCol().findOne(
+          { _id: new ObjectId(String(order.listingId)) },
+          { projection: { title: 1, price: 1, images: 1, condition: 1, location: 1 } },
+        )
+      : null,
+    ObjectId.isValid(String(order.buyerId))
+      ? usersCol().findOne(
+          { _id: new ObjectId(String(order.buyerId)) },
+          { projection: { name: 1, email: 1, phone: 1, profileImage: 1, address: 1 } },
+        )
+      : null,
+    ObjectId.isValid(String(order.sellerId))
+      ? usersCol().findOne(
+          { _id: new ObjectId(String(order.sellerId)) },
+          { projection: { name: 1, email: 1, phone: 1, businessName: 1, profileImage: 1 } },
+        )
+      : null,
+    paymentsCol().findOne({ orderId }),
+    reviewsCol().findOne({ orderId }),
+  ]);
+
+  return {
+    ...order,
+    listing,
+    buyer,
+    seller,
+    payment,
+    review,
+  };
 }
 
 export async function updateOrderStatus(
