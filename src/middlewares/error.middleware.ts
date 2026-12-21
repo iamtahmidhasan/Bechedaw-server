@@ -15,9 +15,12 @@ export function errorHandler(
   _next: NextFunction,
 ) {
   if (err instanceof ZodError) {
+    const first = err.issues[0];
     res.status(400).json({
       success: false,
-      message: "Validation error",
+      message: first
+        ? `${first.path.join(".") || "Field"}: ${first.message}`
+        : "Validation error",
       errors: err.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
     });
     return;

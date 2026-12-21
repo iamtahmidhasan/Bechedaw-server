@@ -10,6 +10,8 @@ router.patch("/me", verifyAuth, userController.updateMe);
 
 // Admin routes
 router.get("/", verifyAuth, requireRole("admin"), userController.listUsers);
+router.get("/:id", verifyAuth, requireRole("admin"), userController.getUserByIdAdmin);
+router.patch("/:id", verifyAuth, requireRole("admin"), userController.updateUserByIdAdmin);
 router.patch("/:id/ban", verifyAuth, requireRole("admin"), userController.toggleBan);
 router.patch(
   "/:id/promote-seller",
