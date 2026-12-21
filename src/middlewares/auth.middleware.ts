@@ -4,7 +4,14 @@ import { ObjectId } from "mongodb";
 import { db } from "../config/db.js";
 import { env } from "../config/env.js";
 
-const jwks = createRemoteJWKSet(new URL(`${env.authUrl}/api/auth/jwks`));
+let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
+
+function getJWKS() {
+  if (!jwks) {
+    jwks = createRemoteJWKSet(new URL(`${env.authUrl}/api/auth/jwks`));
+  }
+  return jwks;
+}
 
 export async function verifyAuth(req: Request, res: Response, next: NextFunction) {
   try {
@@ -15,7 +22,7 @@ export async function verifyAuth(req: Request, res: Response, next: NextFunction
     }
 
     const token = authHeader.slice(7);
-    const { payload } = await jwtVerify(token, jwks, {
+    const { payload } = await jwtVerify(token, getJWKS(), {
       issuer: env.authUrl,
       audience: env.authUrl,
     });
@@ -65,7 +72,7 @@ export async function optionalAuth(req: Request, _res: Response, next: NextFunct
 
   try {
     const token = authHeader.slice(7);
-    const { payload } = await jwtVerify(token, jwks, {
+    const { payload } = await jwtVerify(token, getJWKS(), {
       issuer: env.authUrl,
       audience: env.authUrl,
     });

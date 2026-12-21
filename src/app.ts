@@ -1,5 +1,6 @@
 import cors from "cors";
 import express from "express";
+import { connectDB } from "./config/db.js";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
 import { aiRoutes } from "./modules/ai/ai.route.js";
@@ -24,8 +25,21 @@ export function createApp() {
 
   app.use(express.json());
 
+  app.get("/", (_req, res) => {
+    res.json({ success: true, message: "Bechedaw API is running" });
+  });
+
   app.get("/api/v1/health", (_req, res) => {
     res.json({ success: true, message: "Bechedaw API is running" });
+  });
+
+  app.use("/api/v1", async (_req, _res, next) => {
+    try {
+      await connectDB();
+      next();
+    } catch (err) {
+      next(err);
+    }
   });
 
   app.use("/api/v1/users", userRoutes);
