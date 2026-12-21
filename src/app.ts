@@ -2,6 +2,8 @@ import cors from "cors";
 import express from "express";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
+import { aiRoutes } from "./modules/ai/ai.route.js";
+import { analyticsRoutes } from "./modules/analytics/analytics.route.js";
 import { categoryRoutes } from "./modules/categories/category.route.js";
 import { listingRoutes } from "./modules/listings/listing.route.js";
 import { orderRoutes } from "./modules/orders/order.route.js";
@@ -33,6 +35,8 @@ export function createApp() {
   app.use("/api/v1/orders", orderRoutes);
   app.use("/api/v1/payments", paymentRoutes);
   app.use("/api/v1/reviews", reviewRoutes);
+  app.use("/api/v1/analytics", analyticsRoutes);
+  app.use("/api/v1/ai", aiRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
