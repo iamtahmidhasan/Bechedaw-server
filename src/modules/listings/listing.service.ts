@@ -66,7 +66,7 @@ export async function createListing(
 
 export async function getPublicListings(query: ListingQuery) {
   const page = Math.max(1, Number(query.page) || 1);
-  const limit = Math.min(50, Math.max(1, Number(query.limit) || 12));
+  const limit = Math.min(50, Math.max(1, Number(query.limit) || 20));
   const skip = (page - 1) * limit;
 
   const filter: Record<string, unknown> = {
@@ -222,7 +222,16 @@ export async function deleteListing(
   return { deleted: true };
 }
 
-export async function getAllListingsAdmin(status?: string, search?: string) {
+export async function getAllListingsAdmin(
+  status?: string,
+  search?: string,
+  page = 1,
+  limit = 20,
+) {
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(50, Math.max(1, Number(limit) || 20));
+  const skip = (safePage - 1) * safeLimit;
+
   const filter: Record<string, unknown> = {};
   if (status) filter.status = status;
   if (search) {
@@ -232,7 +241,25 @@ export async function getAllListingsAdmin(status?: string, search?: string) {
     ];
   }
 
-  return listingsCol().find(filter).sort({ createdAt: -1 }).toArray();
+  const [listings, total] = await Promise.all([
+    listingsCol()
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(safeLimit)
+      .toArray(),
+    listingsCol().countDocuments(filter),
+  ]);
+
+  return {
+    listings,
+    meta: {
+      page: safePage,
+      limit: safeLimit,
+      total,
+      totalPages: Math.ceil(total / safeLimit),
+    },
+  };
 }
 
 export async function updateListingStatus(id: string, status: string) {

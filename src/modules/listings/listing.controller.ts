@@ -86,11 +86,13 @@ export async function deleteListing(req: Request, res: Response) {
 }
 
 export async function getAllListingsAdmin(req: Request, res: Response) {
-  const listings = await listingService.getAllListingsAdmin(
+  const result = await listingService.getAllListingsAdmin(
     req.query.status as string | undefined,
     req.query.search as string | undefined,
+    req.query.page ? Number(req.query.page) : 1,
+    req.query.limit ? Number(req.query.limit) : 20,
   );
-  res.json({ success: true, data: listings });
+  res.json({ success: true, meta: result.meta, data: result.listings });
 }
 
 export async function updateListingStatus(req: Request, res: Response) {
