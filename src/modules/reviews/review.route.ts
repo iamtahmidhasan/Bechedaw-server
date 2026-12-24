@@ -9,6 +9,7 @@ import * as reviewController from "./review.controller.js";
 const router = Router();
 
 router.post("/", verifyAuth, reviewController.createReview);
+router.patch("/:id", verifyAuth, reviewController.updateMyReview);
 router.get("/my-reviews", verifyAuth, reviewController.getMyReviews);
 router.get(
   "/my-seller-reviews",

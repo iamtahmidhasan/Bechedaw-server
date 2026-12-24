@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import * as reviewService from "./review.service.js";
-import { createReviewSchema } from "./review.validation.js";
+import { createReviewSchema, updateReviewSchema } from "./review.validation.js";
 
 export async function createReview(req: Request, res: Response) {
   const parsed = createReviewSchema.parse(req.body);
@@ -50,4 +50,14 @@ export async function replyToReview(req: Request, res: Response) {
     String(req.body?.sellerReply || ""),
   );
   res.json({ success: true, message: "Reply posted", data: updated });
+}
+
+export async function updateMyReview(req: Request, res: Response) {
+  const parsed = updateReviewSchema.parse(req.body);
+  const updated = await reviewService.updateMyReview(
+    String(req.params.id),
+    req.user!.id,
+    parsed,
+  );
+  res.json({ success: true, message: "Review updated", data: updated });
 }

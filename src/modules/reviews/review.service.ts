@@ -155,3 +155,31 @@ export async function replyToReview(
 
   return { ...review, sellerReply: reply, repliedAt };
 }
+
+export async function updateMyReview(
+  reviewId: string,
+  reviewerId: string,
+  data: { rating: number; comment: string },
+) {
+  if (!ObjectId.isValid(reviewId)) {
+    throw makeError(400, "Invalid review ID");
+  }
+
+  const review = await reviewsCol().findOne({ _id: new ObjectId(reviewId) });
+  if (!review) {
+    throw makeError(404, "Review not found");
+  }
+
+  if (String(review.reviewerId) !== reviewerId) {
+    throw makeError(403, "Forbidden: you can only update your own review");
+  }
+
+  const updatedAt = new Date();
+  const comment = data.comment.trim();
+  await reviewsCol().updateOne(
+    { _id: new ObjectId(reviewId) },
+    { $set: { rating: data.rating, comment, updatedAt } },
+  );
+
+  return { ...review, rating: data.rating, comment, updatedAt };
+}
