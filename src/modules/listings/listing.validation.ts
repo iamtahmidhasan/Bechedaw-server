@@ -5,6 +5,7 @@ export const createListingSchema = z.object({
   description: z.string().min(10).max(3000),
   images: z.array(z.string().url()).min(1, "At least one image URL is required"),
   price: z.number().positive("Price must be greater than 0"),
+  stock: z.number().int().min(0, "Stock cannot be negative").optional(),
   categoryId: z.string().min(1, "Category is required"),
   condition: z.enum(["new", "like-new", "used", "refurbished"]),
   location: z.string().min(2).max(100),

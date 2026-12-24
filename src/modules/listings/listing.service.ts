@@ -26,6 +26,7 @@ export async function createListing(
     description: string;
     images: string[];
     price: number;
+    stock?: number;
     categoryId: string;
     condition: "new" | "like-new" | "used" | "refurbished";
     location: string;
@@ -49,6 +50,8 @@ export async function createListing(
     description: data.description.trim(),
     images: data.images,
     price: data.price,
+    stock: data.stock ?? 1,
+    soldCount: 0,
     categoryId: data.categoryId,
     condition: data.condition,
     location: data.location.trim(),
@@ -70,7 +73,7 @@ export async function getPublicListings(query: ListingQuery) {
   const skip = (page - 1) * limit;
 
   const filter: Record<string, unknown> = {
-    status: { $in: ["approved", "active"] },
+    status: { $in: ["approved", "active", "sold"] },
   };
 
   if (query.search) {

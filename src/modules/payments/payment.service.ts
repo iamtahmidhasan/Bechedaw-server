@@ -145,10 +145,24 @@ export async function verifyStripePayment(sessionId: string, buyerId: string) {
   );
 
   if (ObjectId.isValid(String(order.listingId))) {
-    await listingsCol().updateOne(
-      { _id: new ObjectId(String(order.listingId)) },
-      { $set: { status: "sold", updatedAt: new Date() } },
-    );
+    const listingObjId = new ObjectId(String(order.listingId));
+    const listing = await listingsCol().findOne({ _id: listingObjId });
+    if (listing) {
+      const currentStock =
+        typeof listing.stock === "number" ? listing.stock : 1;
+      const nextStock = Math.max(0, currentStock - 1);
+      await listingsCol().updateOne(
+        { _id: listingObjId },
+        {
+          $set: {
+            stock: nextStock,
+            ...(nextStock <= 0 ? { status: "sold" } : {}),
+            updatedAt: new Date(),
+          },
+          $inc: { soldCount: 1 },
+        },
+      );
+    }
   }
 
   return { _id: result.insertedId, ...paymentDoc };
