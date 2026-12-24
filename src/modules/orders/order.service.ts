@@ -31,6 +31,10 @@ export async function createOrder(
     throw makeError(400, "This listing is not available for purchase");
   }
 
+  if (typeof listing.stock === "number" && listing.stock <= 0) {
+    throw makeError(400, "This product is out of stock");
+  }
+
   if (String(listing.sellerId) === buyerId) {
     throw makeError(400, "You cannot purchase your own listing");
   }
@@ -41,6 +45,10 @@ export async function createOrder(
     sellerId: String(listing.sellerId),
     listingId,
     listingTitle: String(listing.title),
+    listingImage:
+      Array.isArray(listing.images) && listing.images[0]
+        ? String(listing.images[0])
+        : "",
     amount: Number(listing.price), // Always use database price, never trust frontend
     status: "pending",
     paymentStatus: "unpaid",
@@ -53,12 +61,49 @@ export async function createOrder(
   return { _id: result.insertedId, ...doc };
 }
 
+async function attachListingImages(orders: Record<string, unknown>[]) {
+  const missingIds = Array.from(
+    new Set(
+      orders
+        .filter((o) => !o.listingImage && ObjectId.isValid(String(o.listingId)))
+        .map((o) => String(o.listingId)),
+    ),
+  );
+  if (missingIds.length === 0) return orders;
+
+  const listings = await listingsCol()
+    .find(
+      { _id: { $in: missingIds.map((id) => new ObjectId(id)) } },
+      { projection: { images: 1 } },
+    )
+    .toArray();
+  const imgMap = new Map(
+    listings.map((l) => [
+      l._id.toString(),
+      Array.isArray(l.images) && l.images[0] ? String(l.images[0]) : "",
+    ]),
+  );
+
+  return orders.map((o) => ({
+    ...o,
+    listingImage: o.listingImage || imgMap.get(String(o.listingId)) || "",
+  }));
+}
+
 export async function getOrdersByBuyer(buyerId: string) {
-  return ordersCol().find({ buyerId }).sort({ createdAt: -1 }).toArray();
+  const orders = await ordersCol()
+    .find({ buyerId })
+    .sort({ createdAt: -1 })
+    .toArray();
+  return attachListingImages(orders);
 }
 
 export async function getOrdersBySeller(sellerId: string) {
-  return ordersCol().find({ sellerId }).sort({ createdAt: -1 }).toArray();
+  const orders = await ordersCol()
+    .find({ sellerId })
+    .sort({ createdAt: -1 })
+    .toArray();
+  return attachListingImages(orders);
 }
 
 export async function getOrderById(
@@ -167,5 +212,6 @@ export async function getAllOrdersAdmin(
   if (status) filter.status = status;
   if (paymentStatus) filter.paymentStatus = paymentStatus;
 
-  return ordersCol().find(filter).sort({ createdAt: -1 }).toArray();
+  const orders = await ordersCol().find(filter).sort({ createdAt: -1 }).toArray();
+  return attachListingImages(orders);
 }
